@@ -19,3 +19,13 @@ services:
         sync: false
       - key: GROQ_API_KEY
         sync: false
+      - key: CLIENT_ORIGIN # the address of the site below
+        sync: false
+
+  # The React app. A static site is free and opens fast, even if the API is asleep.
+  - type: web
+    name: gamepulse-live
+    runtime: static
+    rootDir: client
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
