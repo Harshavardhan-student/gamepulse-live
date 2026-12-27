@@ -1,0 +1,67 @@
+import { Router } from 'express';
+import { toScorecard } from '../game/scoring.js';
+import { requireAuth, requireRole } from '../middleware/auth.js';
+import { HttpError } from '../middleware/errors.js';
+import { Ball, toBallMessage } from '../models/Ball.js';
+import { Match } from '../models/Match.js';
+import { findLastBall, loadMatchState } from '../services/matchState.js';
+import { getSimulator } from '../services/simulator.js';
+
+export const matchesRouter = Router();
+
+// Runs for every route that has :id, so unknown matches always return 404.
+matchesRouter.param('id', async (req, res, next, id) => {
+  const match = await Match.findById(id).lean();
+  if (!match) throw new HttpError(404, 'Match not found');
+  req.match = match;
+  next();
+});
+
+function toMatchView(match, lastBall) {
+  return {
+    id: match._id,
+    name: match.name,
+    status: 'live',
+    oversPerInnings: match.oversPerInnings,
+    teams: match.teams.map(({ name, shortName }) => ({ name, shortName })),
+    lastSeq: lastBall?.seq ?? 0,
+    innings: lastBall?.innings ?? 1,
+    score: lastBall?.score ?? null,
+    result: lastBall?.result ?? null,
+  };
+}
+
+matchesRouter.get('/', async (req, res) => {
+  const matches = await Match.find().lean();
+  const views = await Promise.all(
+    matches.map(async (match) => toMatchView(match, await findLastBall(match._id))),
+  );
+  res.json({ matches: views });
+});
+
+matchesRouter.get('/:id', async (req, res) => {
+  const { state, lastSeq } = await loadMatchState(req.match);
+  const lastBall = await Ball.findOne({ matchId: req.match._id, seq: lastSeq }).lean();
+  res.json({
+    match: toMatchView(req.match, lastBall),
+    scorecard: toScorecard(state),
+  });
+});
+
+matchesRouter.get('/:id/balls', async (req, res) => {
+  const since = Number(req.query.since ?? 0);
+  if (!Number.isSafeInteger(since) || since < 0) {
+    throw new HttpError(400, 'since must be a whole number, 0 or more');
+  }
+
+  const balls = await Ball.find({ matchId: req.match._id, seq: { $gt: since } })
+    .sort({ seq: 1 })
+    .lean();
+  res.json({ balls: balls.map(toBallMessage) });
+});
+
+// Bowls one ball immediately, on top of the automatic ones.
+matchesRouter.post('/:id/simulate', requireAuth, requireRole('admin'), async (req, res) => {
+  const ball = await getSimulator(req.match._id).bowl();
+  res.json({ ball });
+});
