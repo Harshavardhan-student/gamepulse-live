@@ -4,7 +4,7 @@ A live cricket match centre. Fans follow every ball, predict the next over, chat
 The match is simulated, so it is always live: a ball every 2.5 seconds, starting again when it ends.
 
 - **Site:** https://gamepulse-live.onrender.com
-- **API:** https://gamepulse-api-h92r.onrender.com
+- **API:** https://gamepulse-api-h92r.onrender.com/api/matches
 
 The API is on a free plan. If it has been asleep, the first visit can take about a minute.
 
