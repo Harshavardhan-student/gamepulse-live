@@ -11,3 +11,11 @@ export const loginLimit = rateLimit({
   },
   message: { error: 'Too many attempts. Try again in 15 minutes' },
 });
+
+// Each question uses the AI, so 10 a minute for each fan.
+export const askLimit = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 10,
+  keyGenerator: (req) => req.user._id.toString(),
+  message: { error: 'Too many questions. Try again in a minute' },
+});

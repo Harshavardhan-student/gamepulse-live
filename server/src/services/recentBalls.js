@@ -26,6 +26,11 @@ export function getRecentBallsSince(matchId, since) {
   return balls.slice(since + 1 - balls[0].seq);
 }
 
+export function setRecentCommentary(matchId, seq, commentary) {
+  const ball = recent.get(matchId)?.findLast((recentBall) => recentBall.seq === seq);
+  if (ball) ball.commentary = commentary;
+}
+
 matchEvents.on('ball', (ball) => {
   const balls = recent.get(ball.matchId);
   if (balls?.at(-1).seq !== ball.seq - 1) {

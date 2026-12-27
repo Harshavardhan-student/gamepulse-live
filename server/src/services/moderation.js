@@ -1,7 +1,6 @@
-import { AiUnavailableError, askAi } from './ai.js';
+import { AI_MODELS, AiUnavailableError, askAi } from './ai.js';
 import { hasBlockedWord } from './wordFilter.js';
 
-const MODELS = ['openai/gpt-oss-20b', 'openai/gpt-oss-safeguard-20b'];
 const MAX_REMEMBERED = 500;
 
 const SYSTEM = `You moderate the live fan chat of a cricket app in India.
@@ -45,7 +44,7 @@ export async function isMessageAllowed(text) {
 
   try {
     const answer = await askAi({
-      models: MODELS,
+      models: AI_MODELS.chat,
       system: SYSTEM,
       input: { message: text },
       schema: SCHEMA,

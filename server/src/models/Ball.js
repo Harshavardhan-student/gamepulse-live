@@ -47,6 +47,7 @@ const ballSchema = new mongoose.Schema({
   score: { type: scoreSchema, required: true },
   inningsOver: { type: Boolean, default: false },
   result: { type: String, default: null },
+  commentary: { type: String, default: null },
   bowledAt: { type: Date, default: Date.now },
 });
 

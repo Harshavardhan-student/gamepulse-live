@@ -1,4 +1,5 @@
 import { EventEmitter } from 'node:events';
+import { commentaryFor } from '../game/commentary.js';
 import { randomBall } from '../game/randomBall.js';
 import {
   applyBall,
@@ -34,7 +35,8 @@ export function createSimulator(matchId, random = Math.random) {
     if (!current) {
       const match = await Match.findById(matchId).lean();
       if (!match) throw new Error(`Match not found: ${matchId}`);
-      current = { match, ...(await loadMatchState(match)) };
+      const { state, lastSeq } = await loadMatchState(match);
+      current = { match, state, lastSeq };
     }
 
     const { match, lastSeq } = current;
@@ -60,6 +62,7 @@ export function createSimulator(matchId, random = Math.random) {
         nextState.innings.length > state.innings.length || nextState.result !== null,
       result: nextState.result,
     };
+    ball.commentary = commentaryFor(ball);
 
     let stored;
     try {

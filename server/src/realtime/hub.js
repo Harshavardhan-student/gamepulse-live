@@ -146,7 +146,9 @@ export function attachHub(server) {
     wss.close();
   }
 
-  return { close };
+  const hasViewers = (matchId) => rooms.has(matchId);
+
+  return { close, hasViewers };
 }
 
 // null means "not given", undefined means "not valid".

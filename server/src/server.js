@@ -8,6 +8,7 @@ import { Ball } from './models/Ball.js';
 import { Prediction } from './models/Prediction.js';
 import { ensureAdmin } from './services/admin.js';
 import { startCleanup } from './services/cleanup.js';
+import { startLiveCommentary } from './services/liveCommentary.js';
 import { startPredictionScoring } from './services/predictionScoring.js';
 import { loadRecentBalls } from './services/recentBalls.js';
 import { getSimulator } from './services/simulator.js';
@@ -24,6 +25,7 @@ async function start() {
   const server = http.createServer(createApp());
   const hub = attachHub(server);
   const stopScoring = startPredictionScoring(DEMO_MATCH_ID);
+  const stopLiveCommentary = startLiveCommentary(DEMO_MATCH_ID, hub.hasViewers);
   const stopCleanup = startCleanup(DEMO_MATCH_ID);
 
   server.listen(env.port, () => {
@@ -36,6 +38,7 @@ async function start() {
     stopCleanup();
     await simulator.stop();
     await stopScoring();
+    await stopLiveCommentary();
     hub.close();
     await disconnectDb();
     process.exit(0);
