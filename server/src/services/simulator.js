@@ -13,7 +13,8 @@ import { loadMatchState } from './matchState.js';
 
 const BALL_INTERVAL_MS = 2500;
 
-// Emits "ball" after each ball is stored. The WebSocket hub will listen to this.
+// "ball" is sent after each ball is stored: (ball)
+// "message" is anything else fans should see live: (matchId, message)
 export const matchEvents = new EventEmitter();
 
 const simulators = new Map();

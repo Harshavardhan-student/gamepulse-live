@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { nextOver } from '../game/predictions.js';
 import { toScorecard } from '../game/scoring.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { HttpError } from '../middleware/errors.js';
@@ -7,6 +8,7 @@ import { Match } from '../models/Match.js';
 import { findLastBall, loadMatchState } from '../services/matchState.js';
 import { getNewestBall, getRecentBallsSince } from '../services/recentBalls.js';
 import { getSimulator } from '../services/simulator.js';
+import { predictionsRouter } from './predictions.js';
 
 export const matchesRouter = Router();
 
@@ -29,6 +31,7 @@ function toMatchView(match, lastBall) {
     innings: lastBall?.innings ?? 1,
     score: lastBall?.score ?? null,
     result: lastBall?.result ?? null,
+    nextOver: nextOver(lastBall, match.oversPerInnings),
   };
 }
 
@@ -65,6 +68,8 @@ matchesRouter.get('/:id/balls', async (req, res) => {
     .lean();
   res.json({ balls: balls.map(toBallMessage) });
 });
+
+matchesRouter.use('/:id', predictionsRouter);
 
 // Bowls one ball immediately, on top of the automatic ones.
 matchesRouter.post('/:id/simulate', requireAuth, requireRole('admin'), async (req, res) => {

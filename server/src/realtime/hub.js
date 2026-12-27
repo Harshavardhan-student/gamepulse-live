@@ -92,15 +92,21 @@ export function attachHub(server) {
   }
 
   function sendBall(client, ball, text) {
-    const { socket } = client;
     if (ball.seq <= client.lastSeq) return; // already sent during catch-up
-    if (socket.readyState !== WebSocket.OPEN) return;
+    if (send(client.socket, text)) client.lastSeq = ball.seq;
+  }
+
+  function send(socket, text) {
+    if (socket.readyState !== WebSocket.OPEN) return false;
 
     // Too far behind: disconnect. The app reconnects with its last seq.
-    if (socket.bufferedAmount > MAX_UNSENT_BYTES) return socket.terminate();
+    if (socket.bufferedAmount > MAX_UNSENT_BYTES) {
+      socket.terminate();
+      return false;
+    }
 
     socket.send(text);
-    client.lastSeq = ball.seq;
+    return true;
   }
 
   function onBall(ball) {
@@ -111,7 +117,14 @@ export function attachHub(server) {
     }
   }
 
+  // Everything that is not a ball, such as a new leaderboard.
+  function onMessage(matchId, message) {
+    const text = JSON.stringify(message);
+    for (const client of rooms.get(matchId) ?? []) send(client.socket, text);
+  }
+
   matchEvents.on('ball', onBall);
+  matchEvents.on('message', onMessage);
 
   // Finds connections that died silently, such as a phone in a tunnel.
   const heartbeat = setInterval(() => {
@@ -127,6 +140,7 @@ export function attachHub(server) {
 
   function close() {
     matchEvents.off('ball', onBall);
+    matchEvents.off('message', onMessage);
     clearInterval(heartbeat);
     for (const socket of wss.clients) socket.close(1001, 'Server restarting');
     wss.close();
