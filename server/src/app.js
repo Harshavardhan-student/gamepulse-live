@@ -1,3 +1,4 @@
+import { authRouter } from './routes/auth.js';
 import express from 'express'
 import cors from 'cors'
 import { env } from './config/env.js';
@@ -13,7 +14,7 @@ export function createApp(){
     app.get('/api/health',(req,res)=>{
         res.json({status: 'ok'})
     })
-
+    app.use('/api/auth', authRouter);
     app.use(notFound);
     app.use(errorHandler);
 
