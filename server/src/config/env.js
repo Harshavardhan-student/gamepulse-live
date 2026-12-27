@@ -19,4 +19,5 @@ export const env = {
   jwtSecret,
   adminEmail: (process.env.ADMIN_EMAIL || '').trim().toLowerCase(),
   adminPassword: process.env.ADMIN_PASSWORD || '',
+  groqApiKey: process.env.GROQ_API_KEY || '', // without it, AI features are off
 };

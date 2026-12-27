@@ -8,6 +8,7 @@ import { Match } from '../models/Match.js';
 import { findLastBall, loadMatchState } from '../services/matchState.js';
 import { getNewestBall, getRecentBallsSince } from '../services/recentBalls.js';
 import { getSimulator } from '../services/simulator.js';
+import { chatRouter } from './chat.js';
 import { predictionsRouter } from './predictions.js';
 
 export const matchesRouter = Router();
@@ -70,6 +71,7 @@ matchesRouter.get('/:id/balls', async (req, res) => {
 });
 
 matchesRouter.use('/:id', predictionsRouter);
+matchesRouter.use('/:id', chatRouter);
 
 // Bowls one ball immediately, on top of the automatic ones.
 matchesRouter.post('/:id/simulate', requireAuth, requireRole('admin'), async (req, res) => {
