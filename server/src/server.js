@@ -1,4 +1,5 @@
 import http from 'node:http';
+import { attachHub } from './realtime/hub.js';
 import { createApp } from './app.js';
 import { connectDB, disconnectDb } from './config/db.js';
 import { env } from './config/env.js';
@@ -13,15 +14,17 @@ async function start() {
 
   const simulator = getSimulator(DEMO_MATCH_ID);
   const server = http.createServer(createApp());
+  const hub = attachHub(server);
 
   server.listen(env.port, () => {
     console.log(`API running at http://localhost:${env.port}`);
     simulator.start();
   });
 
-  async function shutdown() {
+   async function shutdown() {
     server.close();
     await simulator.stop();
+    hub.close();
     await disconnectDb();
     process.exit(0);
   }
