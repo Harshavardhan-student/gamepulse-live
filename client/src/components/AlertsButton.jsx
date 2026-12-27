@@ -37,7 +37,7 @@ export function AlertsButton() {
 
   if (needsInstall) {
     return (
-      <p className="alerts hint">
+      <p className="action-row hint">
         For wicket alerts on iPhone, tap Share, then Add to Home Screen, and open GamePulse from there.
       </p>
     );
@@ -45,7 +45,7 @@ export function AlertsButton() {
   if (!canAlert) return null;
 
   return (
-    <div className="alerts">
+    <div className="action-row">
       <button type="button" aria-pressed={isOn} disabled={isBusy} onClick={toggle}>
         {isBusy && 'One moment…'}
         {!isBusy && (isOn ? 'Turn off wicket alerts' : 'Alert me when a wicket falls')}

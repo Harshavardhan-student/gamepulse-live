@@ -2,11 +2,10 @@ import { env } from '../config/env.js';
 import { isGroundedLine, toBallFacts } from '../game/commentary.js';
 import { Ball } from '../models/Ball.js';
 import { AI_MODELS, askAi } from './ai.js';
-import { setRecentCommentary } from './recentBalls.js';
-import { matchEvents } from './simulator.js';
+import { matchEvents } from './matchEvents.js';
 
 // Free plan: a few fresh lines a day, so "Ask the match" keeps most requests.
-const MAX_FRESH_PER_DAY = 30;
+const MAX_FRESH_PER_DAY = 20;
 const FRESH_GAP_MS = 2 * 60 * 1000;
 
 const SYSTEM = `You are a popular TV cricket commentator, live on air. You receive JSON with the facts of one moment.
@@ -57,7 +56,6 @@ export function startLiveCommentary(matchId, hasViewers, everyBall = env.aiEvery
 
     const commentary = line.trim();
     await Ball.updateOne({ matchId, seq: ball.seq }, { commentary });
-    setRecentCommentary(matchId, ball.seq, commentary);
     matchEvents.emit('message', matchId, { type: 'commentary', seq: ball.seq, commentary });
   }
 

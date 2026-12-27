@@ -2,9 +2,9 @@ import { Router } from 'express';
 import { requireAuth } from '../middleware/auth.js';
 import { HttpError } from '../middleware/errors.js';
 import { ChatMessage, MAX_CHAT_LENGTH, toChatView } from '../models/ChatMessage.js';
-import { countMessage } from '../services/chatLimit.js';
+import { countSharedMessage } from '../services/chatLimit.js';
 import { isMessageAllowed } from '../services/moderation.js';
-import { matchEvents } from '../services/simulator.js';
+import { matchEvents } from '../services/matchEvents.js';
 
 const HISTORY_SIZE = 50;
 
@@ -32,7 +32,7 @@ chatRouter.post('/chat', requireAuth, async (req, res) => {
   }
 
   // Count before asking the AI, so blocked messages also use up the limit.
-  const waitSeconds = countMessage(req.user._id.toString());
+  const waitSeconds = await countSharedMessage(req.user._id.toString());
   if (waitSeconds > 0) {
     res.set('Retry-After', String(waitSeconds));
     throw new HttpError(429, `Too many messages. Try again in ${waitSeconds} seconds`);

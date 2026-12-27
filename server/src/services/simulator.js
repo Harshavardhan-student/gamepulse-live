@@ -1,4 +1,3 @@
-import { EventEmitter } from 'node:events';
 import { commentaryFor } from '../game/commentary.js';
 import { randomBall } from '../game/randomBall.js';
 import {
@@ -10,13 +9,15 @@ import {
 } from '../game/scoring.js';
 import { Ball, toBallMessage } from '../models/Ball.js';
 import { Match } from '../models/Match.js';
+import { deliverBall } from './ballFeed.js';
+import { matchEvents } from './matchEvents.js';
 import { loadMatchState } from './matchState.js';
+import { getNewestBall } from './recentBalls.js';
 
 const BALL_INTERVAL_MS = 2500;
 
-// "ball" is sent after each ball is stored: (ball)
-// "message" is anything else fans should see live: (matchId, message)
-export const matchEvents = new EventEmitter();
+const SEQ_TAKEN = 11000; // MongoDB: this ball number is already stored
+const MAX_TRIES = 5;
 
 const simulators = new Map();
 
@@ -31,7 +32,9 @@ export function createSimulator(matchId, random = Math.random) {
   let timer = null;
   let running = false;
 
-  async function bowlNext() {
+  async function bowlNext(triesLeft = MAX_TRIES) {
+    // Another server may have bowled since our last ball.
+    if (current && getNewestBall(matchId)?.seq > current.lastSeq) current = null;
     if (!current) {
       const match = await Match.findById(matchId).lean();
       if (!match) throw new Error(`Match not found: ${matchId}`);
@@ -69,18 +72,20 @@ export function createSimulator(matchId, random = Math.random) {
       stored = await Ball.create(ball);
     } catch (err) {
       current = null; // reload from the database before the next ball
+      if (err.code === SEQ_TAKEN && triesLeft > 1) return bowlNext(triesLeft - 1);
       throw err;
     }
 
     current = { match, state: nextState, lastSeq: ball.seq };
     const message = toBallMessage(stored.toObject());
-    matchEvents.emit('ball', message);
+    deliverBall(message);
+    matchEvents.emit('bowled', message);
     return message;
   }
 
   // Balls go through a queue, so two calls can never take the same seq.
   function bowl() {
-    const result = queue.then(bowlNext);
+    const result = queue.then(() => bowlNext());
     queue = result.catch(() => {});
     return result;
   }
@@ -100,6 +105,7 @@ export function createSimulator(matchId, random = Math.random) {
   function start() {
     if (running) return;
     running = true;
+    current = null; // the match may have moved on since we last bowled
     tick();
   }
 

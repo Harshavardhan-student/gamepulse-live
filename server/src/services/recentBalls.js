@@ -1,5 +1,5 @@
 import { Ball, toBallMessage } from '../models/Ball.js';
-import { matchEvents } from './simulator.js';
+import { matchEvents } from './matchEvents.js';
 
 const MAX_RECENT = 600; // about 25 minutes of play
 
@@ -30,11 +30,6 @@ export function getRecentBallsSince(matchId, since) {
   return balls.slice(since + 1 - balls[0].seq);
 }
 
-export function setRecentCommentary(matchId, seq, commentary) {
-  const ball = recent.get(matchId)?.findLast((recentBall) => recentBall.seq === seq);
-  if (ball) ball.commentary = commentary;
-}
-
 matchEvents.on('ball', (ball) => {
   const balls = recent.get(ball.matchId);
   if (balls?.at(-1).seq !== ball.seq - 1) {
@@ -43,4 +38,11 @@ matchEvents.on('ball', (ball) => {
   }
   balls.push(ball);
   if (balls.length > MAX_RECENT) balls.shift();
+});
+
+// Keep a fresh AI line, whichever server it was written on.
+matchEvents.on('message', (matchId, { type, seq, commentary }) => {
+  if (type !== 'commentary') return;
+  const ball = recent.get(matchId)?.findLast((recentBall) => recentBall.seq === seq);
+  if (ball) ball.commentary = commentary;
 });

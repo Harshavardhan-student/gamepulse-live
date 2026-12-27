@@ -3,7 +3,7 @@ import { Ball } from '../models/Ball.js';
 import { Prediction } from '../models/Prediction.js';
 import { getLeaderboard } from './leaderboard.js';
 import { findLastBall } from './matchState.js';
-import { matchEvents } from './simulator.js';
+import { matchEvents } from './matchEvents.js';
 
 // Scores every open prediction whose over has finished. Only open ones are
 // touched, so running this twice is safe.

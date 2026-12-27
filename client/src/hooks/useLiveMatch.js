@@ -16,6 +16,7 @@ const initialState = {
   leaderboard: null, // the newest live update, or null
   results: [], // the overs that were just scored
   chat: null, // null means not loaded yet
+  summary: null, // the newest innings summary
   savedAt: null, // set while the screen shows balls saved on this phone
 };
 
@@ -35,6 +36,8 @@ function reducer(state, action) {
       return { ...state, status: action.status };
     case 'chatLoaded':
       return { ...state, chat: mergeChat(action.messages, state.chat ?? []) };
+    case 'summaryLoaded':
+      return { ...state, summary: newerSummary(state.summary, action.summary) };
     case 'messages':
       return action.messages.reduce(applyMessage, applyBalls(state, action.messages));
     default:
@@ -60,7 +63,16 @@ function applyMessage(state, message) {
   if (message.type === 'chat') {
     return { ...state, chat: mergeChat(state.chat ?? [], [message.message]) };
   }
+  if (message.type === 'summary') {
+    return { ...state, summary: newerSummary(state.summary, message.summary) };
+  }
   return state;
+}
+
+function newerSummary(current, next) {
+  if (!current || !next) return next ?? current;
+  const place = ({ round, innings }) => round * 2 + innings;
+  return place(next) >= place(current) ? next : current;
 }
 
 function mergeChat(older, newer) {
@@ -100,7 +112,9 @@ export function useLiveMatch() {
           },
           onStatus(status) {
             dispatch({ type: 'status', status });
-            if (status === 'live') loadChat(); // also gets messages missed offline
+            if (status !== 'live') return;
+            loadChat(); // also gets messages missed offline
+            loadSummary();
           },
         });
       } catch (err) {
@@ -116,6 +130,15 @@ export function useLiveMatch() {
         dispatch({ type: 'chatLoaded', messages });
       } catch {
         // Live messages still arrive, and the next reconnect tries again.
+      }
+    }
+
+    async function loadSummary() {
+      try {
+        const { summaries } = await api(`${MATCH_PATH}/summaries`, { signal: abort.signal });
+        dispatch({ type: 'summaryLoaded', summary: summaries[0] });
+      } catch {
+        // The next innings brings a new one.
       }
     }
 

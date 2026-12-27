@@ -2,7 +2,7 @@ import { generateVAPIDKeys, sendNotification } from 'web-push';
 import { env } from '../config/env.js';
 import { PushSubscription } from '../models/PushSubscription.js';
 import { Setting } from '../models/Setting.js';
-import { matchEvents } from './simulator.js';
+import { matchEvents } from './matchEvents.js';
 
 const KEYS_ID = 'pushKeys';
 const SEND_AT_ONCE = 5;

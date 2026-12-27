@@ -31,7 +31,9 @@ predictionsRouter.post('/predictions', requireAuth, async (req, res) => {
     throw new HttpError(400, `bucket must be one of: ${BUCKETS.join(', ')}`);
   }
 
-  const lastBall = await getLastBall(matchId);
+  // From the database, because this server's memory can be a moment behind
+  // the server that is bowling.
+  const lastBall = await findLastBall(matchId);
   if (isOverLocked({ innings, over }, lastBall)) {
     throw new HttpError(409, 'Predictions for this over are locked');
   }

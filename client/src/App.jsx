@@ -3,11 +3,13 @@ import { AlertsButton } from './components/AlertsButton.jsx';
 import { Ask } from './components/Ask.jsx';
 import { AuthDialog } from './components/AuthDialog.jsx';
 import { BallFeed } from './components/BallFeed.jsx';
+import { BowlButton } from './components/BowlButton.jsx';
 import { Chat } from './components/Chat.jsx';
 import { Leaderboard } from './components/Leaderboard.jsx';
 import { Predict } from './components/Predict.jsx';
 import { Scoreboard } from './components/Scoreboard.jsx';
 import { Scorecard } from './components/Scorecard.jsx';
+import { Summary } from './components/Summary.jsx';
 import { TabBar } from './components/TabBar.jsx';
 import { useAuth } from './hooks/useAuth.jsx';
 import { useLiveMatch } from './hooks/useLiveMatch.js';
@@ -18,7 +20,7 @@ import { formatTime } from './lib/time.js';
 const TABS = ['live', 'predict', 'leaders', 'chat', 'ask'];
 
 export function App() {
-  const { status, loadError, match, balls, leaderboard, results, chat, savedAt } = useLiveMatch();
+  const { status, loadError, match, balls, leaderboard, results, chat, summary, savedAt } = useLiveMatch();
   const [tab, setTab] = useState('live');
   const [answers, setAnswers] = useState([]); // kept here so changing tabs does not lose them
   const isWide = useMediaQuery('(min-width: 900px)');
@@ -40,7 +42,9 @@ export function App() {
           This is the score saved at {formatTime(savedAt)}.
         </p>
       )}
+      <BowlButton />
       <AlertsButton />
+      <Summary summary={summary} round={lastBall?.round} />
       <Scorecard scorecard={scorecard} error={scorecardError} />
       <BallFeed balls={balls} />
     </>

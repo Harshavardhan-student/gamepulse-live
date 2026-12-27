@@ -14,7 +14,8 @@ import { resetAiPauses } from '../src/services/ai.js';
 import { NOT_IN_DATA, NOT_SURE } from '../src/services/askMatch.js';
 import { startLiveCommentary } from '../src/services/liveCommentary.js';
 import { clearRecentBalls } from '../src/services/recentBalls.js';
-import { createSimulator, matchEvents } from '../src/services/simulator.js';
+import { matchEvents } from '../src/services/matchEvents.js';
+import { createSimulator } from '../src/services/simulator.js';
 import { createToken } from '../src/utils/token.js';
 
 // Safety check: these tests delete data, so refuse any other database.

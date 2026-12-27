@@ -75,7 +75,7 @@ const INVENTED_DETAILS =
 
 const MAX_LINE_LENGTH = 160;
 
-function isPlainLine(line) {
+export function isPlainLine(line) {
   return (
     typeof line === 'string' &&
     line.trim().length > 0 &&

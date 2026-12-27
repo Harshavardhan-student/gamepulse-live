@@ -3,7 +3,7 @@ import { Ball, toBallMessage } from '../models/Ball.js';
 import { Match } from '../models/Match.js';
 import { findLastBall } from '../services/matchState.js';
 import { getNewestBall, getRecentBallsSince } from '../services/recentBalls.js';
-import { matchEvents } from '../services/simulator.js';
+import { matchEvents } from '../services/matchEvents.js';
 
 const HEARTBEAT_MS = 30_000;
 const MAX_UNSENT_BYTES = 1_000_000;

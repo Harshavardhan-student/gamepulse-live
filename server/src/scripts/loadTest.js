@@ -1,7 +1,8 @@
 // Usage: npm run load-test -- [server url] [number of clients]
+// For two servers, separate them with a comma: http://localhost:4000,http://localhost:4001
 import { WebSocket } from 'ws';
 
-const baseUrl = process.argv[2] ?? 'http://localhost:4000';
+const baseUrls = (process.argv[2] ?? 'http://localhost:4000').split(',');
 const clientCount = Number(process.argv[3] ?? 50);
 const RUN_MS = 20_000;
 const OFFLINE_MS = 6_000;
@@ -9,7 +10,7 @@ const OFFLINE_MS = 6_000;
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function connect(client) {
-  const url = new URL('/ws', baseUrl);
+  const url = new URL('/ws', client.baseUrl);
   url.protocol = url.protocol.replace('http', 'ws');
   url.search = new URLSearchParams({ matchId: 'demo', since: client.lastSeq });
 
@@ -31,11 +32,12 @@ function connect(client) {
 }
 
 async function run() {
-  const res = await fetch(new URL('/api/matches', baseUrl));
+  const res = await fetch(new URL('/api/matches', baseUrls[0]));
   const { matches } = await res.json();
   const startSeq = matches.find((match) => match.id === 'demo').lastSeq;
 
-  const clients = Array.from({ length: clientCount }, () => ({
+  const clients = Array.from({ length: clientCount }, (_, i) => ({
+    baseUrl: baseUrls[i % baseUrls.length], // share the clients between the servers
     lastSeq: startSeq, received: 0, mistakes: 0, delays: [], isLive: true,
   }));
   await Promise.all(clients.map(connect));
@@ -46,6 +48,7 @@ async function run() {
   await sleep(RUN_MS / 3);
   dropped.isLive = false; // replayed balls are old, so do not time them
   dropped.socket.close();
+  dropped.baseUrl = baseUrls.at(-1); // it may come back to another server
   const seqWhenDropped = dropped.lastSeq;
   await sleep(OFFLINE_MS);
   await connect(dropped);

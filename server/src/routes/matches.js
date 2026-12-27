@@ -6,6 +6,7 @@ import { HttpError } from '../middleware/errors.js';
 import { Ball, toBallMessage } from '../models/Ball.js';
 import { Match } from '../models/Match.js';
 import { getLiveMatch } from '../services/liveMatch.js';
+import { getSummaries } from '../services/inningsSummary.js';
 import { findLastBall } from '../services/matchState.js';
 import { getNewestBall, getRecentBallsSince } from '../services/recentBalls.js';
 import { getSimulator } from '../services/simulator.js';
@@ -70,6 +71,10 @@ matchesRouter.get('/:id/balls', async (req, res) => {
     .sort({ seq: 1 })
     .lean();
   res.json({ balls: balls.map(toBallMessage) });
+});
+
+matchesRouter.get('/:id/summaries', async (req, res) => {
+  res.json({ summaries: await getSummaries(req.match._id) });
 });
 
 matchesRouter.use('/:id', predictionsRouter);

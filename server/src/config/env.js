@@ -20,5 +20,6 @@ export const env = {
   adminEmail: (process.env.ADMIN_EMAIL || '').trim().toLowerCase(),
   adminPassword: process.env.ADMIN_PASSWORD || '',
   groqApiKey: process.env.GROQ_API_KEY || '', // without it, AI features are off
+  redisUrl: process.env.REDIS_URL || '', // only needed to run two or more servers
   aiEveryBall: process.env.AI_COMMENTARY === 'every-ball', // needs a paid Groq plan
 };
