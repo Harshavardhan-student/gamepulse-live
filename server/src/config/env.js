@@ -17,4 +17,6 @@ export const env = {
   mongoUrl: required('MONGO_URL'),
   clientOrigin: process.env.CLIENT_ORIGIN || 'http://localhost:5173',
   jwtSecret,
+  adminEmail: (process.env.ADMIN_EMAIL || '').trim().toLowerCase(),
+  adminPassword: process.env.ADMIN_PASSWORD || '',
 };

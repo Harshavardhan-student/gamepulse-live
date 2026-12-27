@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { requireAuth } from '../middleware/auth.js';
+import { loginLimit } from '../middleware/rateLimit.js';
 import { HttpError } from '../middleware/errors.js';
 import { User, toPublicUser } from '../models/User.js';
 import { checkPassword, hashPassword } from '../utils/password.js';
@@ -50,7 +51,7 @@ authRouter.post('/signup', async (req, res) => {
   res.status(201).json({ token: createToken(user), user: toPublicUser(user) });
 });
 
-authRouter.post('/login', async (req, res) => {
+authRouter.post('/login', loginLimit, async (req, res) => {
   const { email, password } = readCredentials(req.body);
 
   const user = await User.findOne({ email }).select('+passwordHash');

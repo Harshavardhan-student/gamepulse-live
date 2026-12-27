@@ -1,27 +1,11 @@
 import { connectDB, disconnectDb } from '../config/db.js';
-import { User } from '../models/User.js';
-import { hashPassword } from '../utils/password.js';
-
-const email = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
-const password = process.env.ADMIN_PASSWORD || '';
+import { env } from '../config/env.js';
+import { ensureAdmin } from '../services/admin.js';
 
 async function run() {
-  if (!email || password.length < 12 || Buffer.byteLength(password) > 72) {
-    throw new Error('Set ADMIN_EMAIL and ADMIN_PASSWORD (12 to 72 characters) in .env');
-  }
-
   await connectDB();
-
-  await User.findOneAndUpdate(
-    { email },
-    {
-      $set: { role: 'admin', passwordHash: await hashPassword(password) },
-      $setOnInsert: { name: 'Admin' },
-    },
-    { upsert: true },
-  );
-
-  console.log(`Admin ready: ${email}`);
+  await ensureAdmin(env.adminEmail, env.adminPassword);
+  console.log(`Admin ready: ${env.adminEmail}`);
 }
 
 run()

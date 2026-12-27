@@ -7,6 +7,7 @@ import { matchesRouter } from './routes/matches.js';
 
 export function createApp(){
     const app = express();
+    app.set('trust proxy', 1); // use the address sent by Render's proxy
 
     app.use(cors({origin:env.clientOrigin}))
     app.use(express.json({ limit: '20kb' }));

@@ -8,6 +8,7 @@ import { DEMO_MATCH_ID, ensureDemoMatch } from '../src/game/demoMatch.js';
 import { Ball } from '../src/models/Ball.js';
 import { Match } from '../src/models/Match.js';
 import { attachHub } from '../src/realtime/hub.js';
+import { clearRecentBalls } from '../src/services/recentBalls.js';
 import { createSimulator } from '../src/services/simulator.js';
 
 // Safety check: these tests delete data, so refuse any other database.
@@ -32,6 +33,7 @@ before(async () => {
 
 beforeEach(async () => {
   await Ball.deleteMany({});
+  clearRecentBalls();
   simulator = createSimulator(DEMO_MATCH_ID);
 });
 
@@ -115,4 +117,13 @@ test('a since ahead of the match still gets live balls', async () => {
 test('bad requests are closed with a clear code', async () => {
   assert.equal(await connectFan('matchId=nope&since=0').closed, 4404);
   assert.equal(await connectFan('matchId=demo&since=abc').closed, 4400);
+});
+test('catch-up joins the database and live balls when memory is short', async () => {
+  await bowlMany(20);
+  clearRecentBalls(); // like a restart
+  await bowlMany(5); // memory now has only 21 to 25
+  const fan = connectFan('matchId=demo&since=10');
+  await expectSeqs(fan, range(11, 25));
+  const recentFan = connectFan('matchId=demo&since=22');
+  await expectSeqs(recentFan, range(23, 25));
 });

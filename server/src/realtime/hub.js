@@ -2,6 +2,7 @@ import { WebSocket, WebSocketServer } from 'ws';
 import { Ball, toBallMessage } from '../models/Ball.js';
 import { Match } from '../models/Match.js';
 import { findLastBall } from '../services/matchState.js';
+import { getNewestBall, getRecentBallsSince } from '../services/recentBalls.js';
 import { matchEvents } from '../services/simulator.js';
 
 const HEARTBEAT_MS = 30_000;
@@ -45,7 +46,8 @@ export function attachHub(server) {
     if (since === undefined) {
       return socket.close(BAD_REQUEST, 'since must be a whole number, 0 or more');
     }
-    if (!(await Match.exists({ _id: matchId }))) {
+    // Balls in memory prove the match exists, so skip the database.
+    if (!getNewestBall(matchId) && !(await Match.exists({ _id: matchId }))) {
       return socket.close(NOT_FOUND, 'Match not found');
     }
 
@@ -56,7 +58,8 @@ export function attachHub(server) {
     if (socket.readyState !== WebSocket.OPEN) return;
     join(client);
 
-    const newestSeq = (await findLastBall(matchId))?.seq ?? 0;
+    const newest = getNewestBall(matchId) ?? (await findLastBall(matchId));
+    const newestSeq = newest?.seq ?? 0;
     client.lastSeq = since === null ? newestSeq : Math.min(since, newestSeq);
 
     await sendMissedBalls(client);
@@ -67,6 +70,13 @@ export function attachHub(server) {
 
   async function sendMissedBalls(client) {
     const { socket, matchId, lastSeq } = client;
+
+    const recentBalls = getRecentBallsSince(matchId, lastSeq);
+    if (recentBalls) {
+      for (const ball of recentBalls) sendBall(client, ball, JSON.stringify(ball));
+      return;
+    }
+
     const cursor = Ball.find({ matchId, seq: { $gt: lastSeq } })
       .sort({ seq: 1 })
       .lean()

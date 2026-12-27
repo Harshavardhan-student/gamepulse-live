@@ -6,6 +6,8 @@ import { DEMO_MATCH_ID, ensureDemoMatch } from '../src/game/demoMatch.js';
 import { Ball } from '../src/models/Ball.js';
 import { Match } from '../src/models/Match.js';
 import { User } from '../src/models/User.js';
+import { deleteOldBalls } from '../src/services/cleanup.js';
+import { clearRecentBalls, loadRecentBalls } from '../src/services/recentBalls.js';
 import { createSimulator } from '../src/services/simulator.js';
 import { createToken } from '../src/utils/token.js';
 
@@ -30,6 +32,7 @@ before(async () => {
 
 beforeEach(async () => {
   await Ball.deleteMany({});
+  clearRecentBalls();
   simulator = createSimulator(DEMO_MATCH_ID);
 });
 
@@ -122,4 +125,29 @@ test('only an admin can simulate a ball', async () => {
   const res = await call('POST', path, createToken(admin));
   assert.equal(res.status, 200);
   assert.equal(res.body.ball.type, 'ball');
+});
+test('balls from memory and from the database are identical', async () => {
+  await bowlMany(12);
+  const live = await call('GET', '/api/matches/demo/balls?since=3');
+  clearRecentBalls();
+  const stored = await call('GET', '/api/matches/demo/balls?since=3');
+  await loadRecentBalls(DEMO_MATCH_ID);
+  const reloaded = await call('GET', '/api/matches/demo/balls?since=3');
+
+  assert.equal(live.body.balls.length, 9);
+  assert.deepEqual(live.body, stored.body);
+  assert.deepEqual(reloaded.body, stored.body);
+});
+
+test('since at or beyond the newest ball returns nothing', async () => {
+  await bowlMany(3);
+  assert.deepEqual((await call('GET', '/api/matches/demo/balls?since=3')).body.balls, []);
+  assert.deepEqual((await call('GET', '/api/matches/demo/balls?since=99')).body.balls, []);
+});
+
+test('cleanup keeps only the newest balls', async () => {
+  await bowlMany(10);
+  await deleteOldBalls(DEMO_MATCH_ID, 4);
+  const seqs = (await Ball.find().sort({ seq: 1 }).lean()).map((ball) => ball.seq);
+  assert.deepEqual(seqs, range(7, 10));
 });

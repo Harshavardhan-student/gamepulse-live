@@ -5,6 +5,7 @@ import { HttpError } from '../middleware/errors.js';
 import { Ball, toBallMessage } from '../models/Ball.js';
 import { Match } from '../models/Match.js';
 import { findLastBall, loadMatchState } from '../services/matchState.js';
+import { getNewestBall, getRecentBallsSince } from '../services/recentBalls.js';
 import { getSimulator } from '../services/simulator.js';
 
 export const matchesRouter = Router();
@@ -34,7 +35,9 @@ function toMatchView(match, lastBall) {
 matchesRouter.get('/', async (req, res) => {
   const matches = await Match.find().lean();
   const views = await Promise.all(
-    matches.map(async (match) => toMatchView(match, await findLastBall(match._id))),
+    matches.map(async (match) =>
+      toMatchView(match, getNewestBall(match._id) ?? (await findLastBall(match._id))),
+    ),
   );
   res.json({ matches: views });
 });
@@ -53,6 +56,9 @@ matchesRouter.get('/:id/balls', async (req, res) => {
   if (!Number.isSafeInteger(since) || since < 0) {
     throw new HttpError(400, 'since must be a whole number, 0 or more');
   }
+
+  const recentBalls = getRecentBallsSince(req.match._id, since);
+  if (recentBalls) return res.json({ balls: recentBalls });
 
   const balls = await Ball.find({ matchId: req.match._id, seq: { $gt: since } })
     .sort({ seq: 1 })

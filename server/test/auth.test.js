@@ -132,3 +132,15 @@ test('admin routes reject fans and accept admins', async () => {
   await User.updateOne({ email: fan.email }, { role: 'admin' });
   assert.equal((await call('GET', '/admin-only', { token: body.token })).status, 200);
 });
+test('too many wrong passwords block that email for a while', async () => {
+  const user = { ...fan, email: 'guess@example.com' };
+  await signup(user);
+  for (let i = 0; i < 10; i += 1) {
+    assert.equal((await login({ ...user, password: 'wrong-one' })).status, 401);
+  }
+  assert.equal((await login(user)).status, 429);
+
+  const other = { ...fan, email: 'other@example.com' };
+  await signup(other);
+  assert.equal((await login(other)).status, 200);
+});
