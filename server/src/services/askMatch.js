@@ -2,7 +2,7 @@ import { hasOnlyKnownNumbers } from '../game/grounding.js';
 import { toMatchFacts } from '../game/matchFacts.js';
 import { Ball } from '../models/Ball.js';
 import { AI_MODELS, AiUnavailableError, askAi } from './ai.js';
-import { loadMatchState } from './matchState.js';
+import { getLiveMatch } from './liveMatch.js';
 
 export const NOT_IN_DATA =
   "I can only answer from this match's data, and that isn't in it. Try asking about the score, a player, an over or a wicket.";
@@ -31,7 +31,7 @@ const SCHEMA = {
 };
 
 async function loadFacts(match) {
-  const { state, balls } = await loadMatchState(match);
+  const { state, balls } = await getLiveMatch(match);
   const previous = await Ball.findOne({ matchId: match._id, round: state.round - 1 })
     .sort({ seq: -1 })
     .lean();

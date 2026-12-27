@@ -14,3 +14,8 @@ createRoot(document.getElementById('root')).render(
     </AuthProvider>
   </StrictMode>,
 );
+
+// Offline use and alerts. Only in the built app, so it never hides your changes in dev.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js').catch((err) => console.warn('No offline mode:', err));
+}

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { MATCH_PATH } from '../api.js';
 import { useAuth } from '../hooks/useAuth.jsx';
+import { speak, stopSpeaking } from '../lib/voice.js';
 import { Composer } from './Composer.jsx';
 
 const SUGGESTIONS = [
@@ -19,7 +20,11 @@ export function Ask({ answers, setAnswers }) {
     if (answers.length > 0) endRef.current?.scrollIntoView({ block: 'end' });
   }, [answers]);
 
-  async function ask(question) {
+  useEffect(() => stopSpeaking, []); // be quiet when the fan leaves this tab
+
+  // A spoken question also gets a spoken answer.
+  async function ask(question, isSpoken = false) {
+    stopSpeaking();
     const id = crypto.randomUUID();
     const update = (change) =>
       setAnswers((all) => all.map((item) => (item.id === id ? { ...item, ...change } : item)));
@@ -28,6 +33,7 @@ export function Ask({ answers, setAnswers }) {
     try {
       const { answer } = await request(`${MATCH_PATH}/ask`, { method: 'POST', body: { question } });
       update({ status: 'done', answer });
+      if (isSpoken) speak(answer);
       return true;
     } catch (err) {
       update({ status: 'failed', answer: err.message });
@@ -58,7 +64,7 @@ export function Ask({ answers, setAnswers }) {
         <div ref={endRef} />
       </div>
       {user ? (
-        <Composer label="Your question" placeholder="Ask about this match" button="Ask" onSend={ask} />
+        <Composer label="Your question" placeholder="Ask about this match" button="Ask" onSend={ask} hasVoice />
       ) : (
         <button type="button" className="primary" onClick={openSignUp}>Log in to ask</button>
       )}

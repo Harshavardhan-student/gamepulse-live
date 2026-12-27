@@ -1,32 +1,11 @@
-import { useEffect, useState } from 'react';
-import { MATCH_PATH, api } from '../api.js';
-
-// Loads only while it is open, and again after each over.
-export function Scorecard({ lastBall }) {
-  const [isOpen, setOpen] = useState(false);
-  const [innings, setInnings] = useState(null);
-  const [error, setError] = useState(null);
-  const overKey = lastBall && `${lastBall.round}-${lastBall.innings}-${lastBall.over}`;
-
-  useEffect(() => {
-    if (!isOpen) return undefined;
-    const abort = new AbortController();
-    api(MATCH_PATH, { signal: abort.signal })
-      .then(({ scorecard }) => {
-        setInnings(scorecard.innings);
-        setError(null);
-      })
-      .catch((err) => { if (err.name !== 'AbortError') setError(err.message); });
-    return () => abort.abort();
-  }, [isOpen, overKey]);
-
+export function Scorecard({ scorecard, error }) {
   return (
-    <details className="scorecard" onToggle={(event) => setOpen(event.currentTarget.open)}>
+    <details className="scorecard">
       <summary>Full scorecard</summary>
-      {error && <p className="error" role="alert">{error}</p>}
-      {!innings && !error && <p className="empty">Loading the scorecard…</p>}
-      {innings?.map((team) => <InningsTables key={team.number} team={team} />)}
-      {innings && <p className="hint">Updates after each over.</p>}
+      {!scorecard && error && <p className="error" role="alert">{error}</p>}
+      {!scorecard && !error && <p className="empty">Loading the scorecard…</p>}
+      {scorecard?.innings.map((team) => <InningsTables key={team.number} team={team} />)}
+      {scorecard && <p className="hint">Updates after each over.</p>}
     </details>
   );
 }

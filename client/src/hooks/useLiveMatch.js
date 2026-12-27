@@ -2,6 +2,7 @@ import { useEffect, useReducer, useRef } from 'react';
 import { MATCH_ID, MATCH_PATH, api } from '../api.js';
 import { openLiveSocket } from '../lib/liveSocket.js';
 import { addBalls, setCommentary } from '../lib/match.js';
+import { readSaved, save } from '../lib/storage.js';
 
 const HISTORY_BALLS = 60;
 const RETRY_MS = 4000;
@@ -15,7 +16,14 @@ const initialState = {
   leaderboard: null, // the newest live update, or null
   results: [], // the overs that were just scored
   chat: null, // null means not loaded yet
+  savedAt: null, // set while the screen shows balls saved on this phone
 };
+
+// Start with the last score this phone saw, so it can be read without internet.
+function startState() {
+  const saved = readSaved('match');
+  return saved?.match ? { ...initialState, ...saved } : initialState;
+}
 
 function reducer(state, action) {
   switch (action.type) {
@@ -36,7 +44,10 @@ function reducer(state, action) {
 
 function applyBalls(state, messages) {
   const balls = messages.filter((message) => message.type === 'ball');
-  return { ...state, balls: addBalls(state.balls, balls) };
+  if (balls.length === 0) return state;
+  // The first live balls replace the saved ones.
+  const older = state.savedAt ? [] : state.balls;
+  return { ...state, balls: addBalls(older, balls), savedAt: null };
 }
 
 function applyMessage(state, message) {
@@ -58,8 +69,16 @@ function mergeChat(older, newer) {
 }
 
 export function useLiveMatch() {
-  const [state, dispatch] = useReducer(reducer, initialState);
+  const [state, dispatch] = useReducer(reducer, undefined, startState);
   const lastSeq = useRef(0);
+
+  const { match, balls, savedAt } = state;
+
+  useEffect(() => {
+    if (match && balls.length > 0 && !savedAt) {
+      save('match', { match, balls: balls.slice(-HISTORY_BALLS), savedAt: Date.now() });
+    }
+  }, [match, balls, savedAt]);
 
   useEffect(() => {
     const abort = new AbortController();

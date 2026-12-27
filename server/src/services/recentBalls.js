@@ -15,6 +15,10 @@ export function clearRecentBalls() {
   recent.clear();
 }
 
+export function getAllRecentBalls(matchId) {
+  return recent.get(matchId) ?? [];
+}
+
 export function getNewestBall(matchId) {
   return recent.get(matchId)?.at(-1) ?? null;
 }

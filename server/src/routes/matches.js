@@ -5,9 +5,11 @@ import { requireAuth, requireRole } from '../middleware/auth.js';
 import { HttpError } from '../middleware/errors.js';
 import { Ball, toBallMessage } from '../models/Ball.js';
 import { Match } from '../models/Match.js';
-import { findLastBall, loadMatchState } from '../services/matchState.js';
+import { getLiveMatch } from '../services/liveMatch.js';
+import { findLastBall } from '../services/matchState.js';
 import { getNewestBall, getRecentBallsSince } from '../services/recentBalls.js';
 import { getSimulator } from '../services/simulator.js';
+import { alertsRouter } from './alerts.js';
 import { askRouter } from './ask.js';
 import { chatRouter } from './chat.js';
 import { predictionsRouter } from './predictions.js';
@@ -48,10 +50,9 @@ matchesRouter.get('/', async (req, res) => {
 });
 
 matchesRouter.get('/:id', async (req, res) => {
-  const { state, lastSeq } = await loadMatchState(req.match);
-  const lastBall = await Ball.findOne({ matchId: req.match._id, seq: lastSeq }).lean();
+  const { state, balls } = await getLiveMatch(req.match);
   res.json({
-    match: toMatchView(req.match, lastBall),
+    match: toMatchView(req.match, balls.at(-1)),
     scorecard: toScorecard(state),
   });
 });
@@ -74,6 +75,7 @@ matchesRouter.get('/:id/balls', async (req, res) => {
 matchesRouter.use('/:id', predictionsRouter);
 matchesRouter.use('/:id', chatRouter);
 matchesRouter.use('/:id', askRouter);
+matchesRouter.use('/:id', alertsRouter);
 
 // Bowls one ball immediately, on top of the automatic ones.
 matchesRouter.post('/:id/simulate', requireAuth, requireRole('admin'), async (req, res) => {

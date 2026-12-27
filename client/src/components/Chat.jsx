@@ -1,12 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { MATCH_PATH } from '../api.js';
 import { useAuth } from '../hooks/useAuth.jsx';
+import { formatTime } from '../lib/time.js';
 import { Composer } from './Composer.jsx';
 
 const NEAR_BOTTOM_PX = 120;
-
-const formatTime = (value) =>
-  new Date(value).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
 export function Chat({ messages }) {
   const { user, request, openSignUp } = useAuth();

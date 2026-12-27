@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { AlertsButton } from './components/AlertsButton.jsx';
 import { Ask } from './components/Ask.jsx';
 import { AuthDialog } from './components/AuthDialog.jsx';
 import { BallFeed } from './components/BallFeed.jsx';
@@ -11,11 +12,13 @@ import { TabBar } from './components/TabBar.jsx';
 import { useAuth } from './hooks/useAuth.jsx';
 import { useLiveMatch } from './hooks/useLiveMatch.js';
 import { useMediaQuery } from './hooks/useMediaQuery.js';
+import { useScorecard } from './hooks/useScorecard.js';
+import { formatTime } from './lib/time.js';
 
 const TABS = ['live', 'predict', 'leaders', 'chat', 'ask'];
 
 export function App() {
-  const { status, loadError, match, balls, leaderboard, results, chat } = useLiveMatch();
+  const { status, loadError, match, balls, leaderboard, results, chat, savedAt } = useLiveMatch();
   const [tab, setTab] = useState('live');
   const [answers, setAnswers] = useState([]); // kept here so changing tabs does not lose them
   const isWide = useMediaQuery('(min-width: 900px)');
@@ -25,19 +28,27 @@ export function App() {
   const current = tabs.includes(tab) ? tab : tabs[0];
   const lastBall = balls.at(-1);
   const { user } = useAuth();
+  const { scorecard, error: scorecardError } = useScorecard(lastBall, status === 'live' && !savedAt);
 
   if (!match) return <Loading error={loadError} />;
 
   const live = (
     <>
-      <Scorecard lastBall={lastBall} />
+      {savedAt && (
+        <p className="notice" role="status">
+          {loadError ? "You're offline. " : 'Connecting. '}
+          This is the score saved at {formatTime(savedAt)}.
+        </p>
+      )}
+      <AlertsButton />
+      <Scorecard scorecard={scorecard} error={scorecardError} />
       <BallFeed balls={balls} />
     </>
   );
 
   return (
     <div className="app">
-      <Header status={status} matchName={match.name} />
+      <Header status={savedAt && loadError ? 'offline' : status} matchName={match.name} />
       <Scoreboard match={match} balls={balls} />
       {isWide && <main className="panel live-column">{live}</main>}
       <TabBar tabs={tabs} current={current} onChange={setTab} />
@@ -60,7 +71,7 @@ export function App() {
   );
 }
 
-const STATUS_TEXT = { loading: 'Connecting', live: 'Live', reconnecting: 'Reconnecting' };
+const STATUS_TEXT = { loading: 'Connecting', live: 'Live', reconnecting: 'Reconnecting', offline: 'Offline' };
 
 function Header({ status, matchName }) {
   const { user, openLogIn, logOut } = useAuth();

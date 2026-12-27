@@ -12,6 +12,7 @@ import { startLiveCommentary } from './services/liveCommentary.js';
 import { startPredictionScoring } from './services/predictionScoring.js';
 import { loadRecentBalls } from './services/recentBalls.js';
 import { getSimulator } from './services/simulator.js';
+import { startWicketAlerts } from './services/wicketAlerts.js';
 
 async function start() {
   await connectDB();
@@ -26,6 +27,7 @@ async function start() {
   const hub = attachHub(server);
   const stopScoring = startPredictionScoring(DEMO_MATCH_ID);
   const stopLiveCommentary = startLiveCommentary(DEMO_MATCH_ID, hub.hasViewers);
+  const stopWicketAlerts = startWicketAlerts(DEMO_MATCH_ID);
   const stopCleanup = startCleanup(DEMO_MATCH_ID);
 
   server.listen(env.port, () => {
@@ -39,6 +41,7 @@ async function start() {
     await simulator.stop();
     await stopScoring();
     await stopLiveCommentary();
+    await stopWicketAlerts();
     hub.close();
     await disconnectDb();
     process.exit(0);
